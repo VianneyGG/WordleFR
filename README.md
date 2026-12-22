@@ -89,9 +89,9 @@ uv run python -m scripts.build_page_data           # data of index.html
 
 | Path | Content |
 |---|---|
-| `wordlefr/` | feedback, entropy, solver |
+| `wordlefr/` | feedback, entropy, solver, compressed tables |
 | `scripts/` | word list, measurements, page data |
 | `data/` | word list, with its sources and licences |
-| `docs/data/` | measured results |
+| `docs/data/` | measured results, compressed: `uv run python -m wordlefr.table docs/data/games.xz` prints a table as CSV |
 | `docs/tipe-2024/` | slides and results of the 2024 version |
 | `index.html`, `assets/` | the page and its figures |

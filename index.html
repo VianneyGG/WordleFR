@@ -38,7 +38,7 @@
 <p>Openers that bring more bits lead to shorter games (correlation −0.79). The link fades among the best ones. RAIES has the highest entropy of all, yet 508 openers finish faster on average. Entropy only measures the first guess, not how easy the remaining words are to tell apart.</p>
 <figure>
   <canvas id="scatter" role="img" aria-label="Scatter plot: the average number of guesses falls from about 4.5 to 3.7 as the entropy of the first word rises from 2.3 to 6.4 bits"></canvas>
-  <figcaption>One dot per opening word, 7,130 in all, each played against the 2,000 secret words. Point at a dot to read it. The full table is in <a href="docs/data/openers.csv">openers.csv</a>.</figcaption>
+  <figcaption>One dot per opening word, 7,130 in all, each played against the 2,000 secret words. Point at a dot to read it.</figcaption>
 </figure>
 
 <h2>Playing a word that cannot win saves the game</h2>
@@ -55,7 +55,17 @@
 </main>
 <div id="tip"></div>
 <script src="assets/data.js"></script>
+<script src="assets/unpack.js"></script>
 <script src="assets/solver.js"></script>
-<script src="assets/app.js"></script>
+<script>
+let DATA;
+Promise.all([unpack(PACKED.openers), unpack(PACKED.games)]).then(([openers, games]) => {
+  DATA = { ...openers, games: games.strategy.map((strategy, i) => {
+    const counts = Array.from({ length: 12 }, (_, n) => games[n + 1][i]), sum = f => counts.reduce((s, c, n) => s + f(c, n + 1), 0);
+    return { strategy, opener: games.opener[i], counts, mean: sum((c, n) => c * n) / SECRETS, lost: sum((c, n) => n > 6 ? c : 0) };
+  }) };
+  document.body.append(Object.assign(document.createElement("script"), { src: "assets/app.js" }));
+});
+</script>
 </body>
 </html>

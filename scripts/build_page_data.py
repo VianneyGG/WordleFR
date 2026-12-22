@@ -1,32 +1,33 @@
-"""Pack the word list and docs/data/ into assets/data.js, so index.html opens without a server."""
+"""Pack the word list and docs/data/ into assets/data.js, so index.html opens without a server.
 
-import csv
-import json
+The bytes of `wordlefr.table`, compressed with deflate because browsers can read it, then written as text.
+"""
+
+import base64
+import zlib
 from pathlib import Path
 
+from wordlefr import table
+from wordlefr.entropy import entropy
+from wordlefr.feedback import pattern_matrix
 from wordlefr.lexicon import N_ANSWERS, load
 
 ROOT = Path(__file__).parent.parent
 
 
-def read(name):
-    with (ROOT / "docs" / "data" / name).open() as f:
-        return list(csv.DictReader(f))
+def deflate(columns):
+    compressor = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
+    data = compressor.compress(table.pack(columns)) + compressor.flush()
+    return base64.b85encode(data).decode()
 
 
 words, _ = load()
-openers = {r["word"]: r for r in read("openers.csv")}
-data = {
-    "words": "".join(words),
-    "secrets": N_ANSWERS,
-    "bits": [round(float(openers[w]["entropy_dictionary"]), 4) for w in words],
-    "steps": [round(float(openers[w]["steps_dictionary"]), 3) for w in words],
-    "games": [
-        {"strategy": r["strategy"], "opener": r["opener"], "mean": float(r["mean_steps"]),
-         "lost": int(r["lost"]), "counts": [int(r[str(n)]) for n in range(1, 13)]}
-        for r in read("games.csv")
-    ],
-}  # fmt: skip
+steps = table.read(ROOT / "docs" / "data" / "openers.xz")["steps_dictionary"]
+# The page shows entropies with two decimals.
+openers = {"word": words, "bits": (entropy(pattern_matrix(words, words)), 10**2), "steps": (steps, N_ANSWERS)}
+games = table.read(ROOT / "docs" / "data" / "games.xz")
+games = {k: v if isinstance(v[0], str) else (v, 1) for k, v in games.items()}
 out = ROOT / "assets" / "data.js"
-out.write_text("const DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
-print(f"{out}: {out.stat().st_size // 1024} KB")
+packed = f'{{\nopeners: "{deflate(openers)}",\ngames: "{deflate(games)}"}}'
+out.write_text(f"const SECRETS = {N_ANSWERS}, PACKED = {packed};\n")
+print(f"{out}: {out.stat().st_size} bytes")

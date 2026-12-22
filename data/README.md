@@ -1,4 +1,6 @@
-# words.csv
+# words.xz
+
+Compressed; `uv run python -m wordlefr.table data/words.xz` prints it as CSV.
 
 7,130 French words of five letters, most frequent first, without accents. Built by `scripts/build_lexicon.py`. The first 2,000 are used as secret words.
 

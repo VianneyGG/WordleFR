@@ -1,4 +1,4 @@
-const WORDS = DATA.words.match(/.{5}/g), KNOWN = new Set(WORDS), INDEX = new Map(WORDS.map((w, i) => [w, i]));
+const WORDS = DATA.word, KNOWN = new Set(WORDS), INDEX = new Map(WORDS.map((w, i) => [w, i]));
 const $ = id => document.getElementById(id);
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const COLOURS = ["absent", "misplaced", "well placed"];
@@ -21,7 +21,7 @@ let secret, guesses, typed, left, over;
 
 function newGame() {
   clearTimeout(thinking);
-  secret = WORDS[Math.floor(Math.random() * DATA.secrets)];
+  secret = WORDS[Math.floor(Math.random() * SECRETS)];
   guesses = []; typed = ""; left = WORDS; over = false;
   $("log").replaceChildren(); $("hints").replaceChildren();
   say("Type a French word of five letters, without accents.");
@@ -240,7 +240,7 @@ function drawScatter() {
 
 // Distribution of the number of guesses for each strategy, same opener and same scale.
 function drawStrategies() {
-  const belief = { dictionary: "Any dictionary word may be the secret", secrets: `Knows the ${count(DATA.secrets)} secret words` };
+  const belief = { dictionary: "Any dictionary word may be the secret", secrets: `Knows the ${count(SECRETS)} secret words` };
   const play = { "": "Plays only words that can win", _any_word: "May play a word that cannot win", _two_moves: "The same, looking two moves ahead" };
   const describe = strategy => [belief[strategy.split("_")[0]], play[strategy.replace(/^[a-z]+/, "")]];
   const games = DATA.games.filter(g => g.opener === $("strategies").dataset.opener);

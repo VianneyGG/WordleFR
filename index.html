@@ -10,8 +10,8 @@
 <body>
 <main>
 <h1>Which first word is best in French Wordle?</h1>
-<p>@LEDE@</p>
-<p>Play a game to see it work. Each square on the right is one word of the dictionary, and it fades when a guess rules it out.</p>
+<p>TARIE, or one of about a hundred words nearly as good. I tried all 7,130 five-letter words of a French dictionary as openers, against the 2,000 most common ones as secrets. The first word is worth a few tenths of a guess. Being willing to play a word that cannot win is worth more: with TARIE, it takes the number of lost games from 23 to 0.</p>
+<p>Play a game to see it work. Each small square is one word of the dictionary, and it fades when a guess rules it out.</p>
 
 <section id="game" aria-label="Wordle game">
   <div id="board"></div>
@@ -28,25 +28,25 @@
 
 <h2>What a guess is worth</h2>
 <p>A guess splits the dictionary into groups, one for each pattern of colours. If the answer falls in a group holding one word in eight, the list was halved three times: the guess brought 3 bits. The entropy of a word is the average number of bits it brings. A good first word makes many small groups.</p>
-<label>Try a word: <input id="word" value="@BEST@" maxlength="5" autocomplete="off" spellcheck="false"></label>
+<label>Try a word: <input id="word" value="TARIE" maxlength="5" autocomplete="off" spellcheck="false"></label>
 <figure>
   <div id="split"></div>
   <figcaption id="split-text" aria-live="polite"></figcaption>
 </figure>
 
 <h2>Higher entropy, shorter games</h2>
-<p>@SCATTER@</p>
+<p>Openers that bring more bits lead to shorter games (correlation −0.79). The link fades among the best ones. RAIES has the highest entropy of all, yet 508 openers finish faster on average. Entropy only measures the first guess, not how easy the remaining words are to tell apart.</p>
 <figure>
-  <canvas id="scatter" role="img" aria-label="@SCATTERALT@"></canvas>
-  <figcaption>One dot per opening word, @NWORDS@ in all, each played against the @NSECRETS@ secret words. Point at a dot to read it. The full table is in <a href="docs/data/openers.csv">openers.csv</a>.</figcaption>
+  <canvas id="scatter" role="img" aria-label="Scatter plot: the average number of guesses falls from about 4.5 to 3.7 as the entropy of the first word rises from 2.3 to 6.4 bits"></canvas>
+  <figcaption>One dot per opening word, 7,130 in all, each played against the 2,000 secret words. Point at a dot to read it. The full table is in <a href="docs/data/openers.csv">openers.csv</a>.</figcaption>
 </figure>
 
-<h2>The way you play matters more than the first word</h2>
-<p>@STRATEGIES@</p>
+<h2>Playing a word that cannot win saves the game</h2>
+<p>Some words come in families, such as those that differ only by their first letter. A solver that plays only words that can still win tries them one by one and can run out of guesses. Playing another word, known to be wrong, can test several of those letters at once. The second choice is what the solver believes: knowing which words are common enough to be secrets saves about a quarter to a third of a guess.</p>
 <div class="legend"><span><i style="background:var(--s1)"></i>solved in six guesses or fewer</span><span><i style="background:var(--s2)"></i>lost, seven guesses or more</span></div>
 <figure>
-  <div id="strategies" class="multiples" data-opener="@BEST@"></div>
-  <figcaption>Number of guesses needed for each of the @NSECRETS@ secret words, always starting with @BEST@.</figcaption>
+  <div id="strategies" class="multiples" data-opener="TARIE"></div>
+  <figcaption>Number of guesses needed for each of the 2,000 secret words, always starting with TARIE.</figcaption>
 </figure>
 
 <h2>Where this comes from</h2>

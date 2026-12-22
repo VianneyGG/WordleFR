@@ -1,6 +1,6 @@
-"""Measure openers and strategies; write the tables of docs/data/. About three minutes on 8 cores.
+"""Measure openers and strategies; write the tables of docs/data/. About five minutes on 8 cores.
 
-python scripts/run_experiments.py
+python -m scripts.run_experiments
 """
 
 import csv

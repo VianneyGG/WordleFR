@@ -166,7 +166,7 @@ function drawScatter() {
   canvas.width = W * ratio; canvas.height = H * ratio; canvas.style.height = H + "px";
   const pen = canvas.getContext("2d");
   pen.scale(ratio, ratio);
-  const x0 = 46, x1 = W - 12, y0 = 14, y1 = H - 46;
+  const x0 = 46, x1 = W - 12, y0 = 34, y1 = H - 46;
   const xs = DATA.bits, ys = DATA.steps, xMin = Math.floor(Math.min(...xs)), xMax = 6.6, yMin = 3.6, yMax = Math.ceil(Math.max(...ys) * 5) / 5;
   const X = v => x0 + (v - xMin) / (xMax - xMin) * (x1 - x0), Y = v => y1 - (v - yMin) / (yMax - yMin) * (y1 - y0);
   pen.font = `13px ${css("--sans")}`;
@@ -177,11 +177,12 @@ function drawScatter() {
   }
   for (let v = xMin; v <= xMax; v++) pen.fillText(v, X(v) - 4, y1 + 20);
   pen.fillText("Entropy of the first word, in bits", x0, H - 6);
+  pen.fillText("Average number of guesses", 14, 14);
   pen.globalAlpha = .3; pen.fillStyle = css("--s1");
   xs.forEach((x, i) => { pen.beginPath(); pen.arc(X(x), Y(ys[i]), 2.5, 0, 7); pen.fill(); });
   pen.globalAlpha = 1;
-  const marks = [xs.indexOf(Math.max(...xs)), ys.indexOf(Math.min(...ys)), INDEX.get("ADIEU"), INDEX.get("OUIJA")];
-  for (const i of new Set(marks.filter(i => i !== undefined))) {
+  const marks = [xs.indexOf(Math.max(...xs)), ys.indexOf(Math.min(...ys)), INDEX.get("ADIEU"), ys.indexOf(Math.max(...ys))];
+  for (const i of new Set(marks)) {
     pen.beginPath(); pen.arc(X(xs[i]), Y(ys[i]), 5.5, 0, 7);
     pen.fillStyle = css("--s2"); pen.fill(); pen.strokeStyle = css("--paper"); pen.lineWidth = 2; pen.stroke();
     pen.fillStyle = css("--ink"); pen.font = `600 14px ${css("--sans")}`;

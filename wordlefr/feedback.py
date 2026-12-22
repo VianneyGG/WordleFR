@@ -22,7 +22,7 @@ def score(guess: str, answer: str) -> int:
 
 
 def digits(code: int) -> list[int]:
-    return [code // int(p) % 3 for p in POWERS]
+    return [int(code) // int(p) % 3 for p in POWERS]
 
 
 def encode(words) -> np.ndarray:

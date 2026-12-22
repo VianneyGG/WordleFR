@@ -19,7 +19,7 @@ openers = {r["word"]: r for r in read("openers.csv")}
 data = {
     "words": "".join(words),
     "secrets": N_ANSWERS,
-    "bits": [round(float(openers[w]["entropy_dictionary"]), 2) for w in words],
+    "bits": [round(float(openers[w]["entropy_dictionary"]), 4) for w in words],
     "steps": [round(float(openers[w]["steps_dictionary"]), 3) for w in words],
     "games": [
         {"strategy": r["strategy"], "opener": r["opener"], "mean": float(r["mean_steps"]),

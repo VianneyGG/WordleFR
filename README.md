@@ -1,114 +1,97 @@
-# Wordle Solver: Optimizing First Guesses with Shannon Entropy
+# WordleFR
 
-## 1. Introduction
+**Which first word is best in French Wordle? An entropy-based solver, measured on every possible opener.**
 
-This project explores how Shannon entropy and information theory can be used to optimize the first guess in Wordle. By maximizing the information gained from the initial feedback, the goal is to reduce the number of guesses needed to solve the puzzle. The approach models Wordle as a two-player Renyi-Ulam game and uses entropy calculations to evaluate possible opening moves.
+The solver plays the word that is expected to bring the most information. I tried all 7,130 five-letter words of a French dictionary as openers, each against the 2,000 most common words as secrets.
 
-## 2. Background: Renyi-Ulam Game & Information Theory
+Solo project, started for my TIPE (the research project of the French preparatory classes) and presented in 2024. To play against the solver, open [`index.html`](index.html) in a browser (no build step). Notebook with the method and every figure: [`notebooks/wordlefr.ipynb`](notebooks/wordlefr.ipynb).
 
-### 2.1 The Renyi-Ulam Game
+## Results
 
-The Renyi-Ulam game is a two-player game where one player secretly selects an element from a set *E*, and the other tries to identify it by asking questions. In the context of Wordle:
+- **TARIS is a very good opener, but not the only one.** It has the lowest average of the 30 openers tried with the full strategy: 3.66 guesses. TARIE needs 3.68. In the simpler setting of section 2, 145 openers are within 0.05 guesses of the lowest average.
+- **The highest entropy does not give the shortest games.** RAIES has the highest entropy (6.35 bits), yet 508 openers beat it. Over all openers, entropy and average number of guesses have a correlation of -0.79; the link is much weaker among the best ones.
+- **Playing a word that cannot win avoids every loss.** Starting with TARIS, a solver that plays only words that can still win loses 19 games out of 2,000. Allowed to play any word, it loses none.
+- **Looking two moves ahead helps a little.** It saves 0.06 guesses on average over the 30 openers, and saves some for each of them.
 
-- **Player 1:** Selects a secret Wordle word (*X*) from the dictionary.
-- **Player 2:** Makes guesses and receives feedback (correct letters in the correct place, correct letters in the wrong place, incorrect letters).
+## 1. Entropy of a guess
 
-### 2.2 Shannon Entropy & Information
+A guess gets one of 243 patterns of colours, and each pattern keeps part of the dictionary. A pattern shared by a fraction $p$ of the words brings $-\log_2 p$ bits: one bit halves the list. The entropy of a guess $M$ is the average over all words that can still be the secret:
 
-Shannon entropy quantifies the average information gained by asking a question. For a binary question "x ∈ A?" where *A* is a subset of *E*, the information content is:
+$$H(M) = -\sum_{\varepsilon} p_\varepsilon \log_2 p_\varepsilon$$
 
-$$
-I(A) = -\log_2(|A|/|E|) = -\log_2(P(X \in A))
-$$
+The basic solver plays the word with the highest entropy at each turn. On a tie it prefers a word that can win, then the most frequent.
 
-The entropy of a question is the expected value of this information:
+The full solver looks two moves ahead. It adds to the entropy of a guess the average entropy of the best guess that can follow, over the groups the first one makes. To stay fast, it compares only the 20 words with the highest entropy and the 20 best words that can still win. This is the solver of the page.
 
-$$
-H(A) = E(I(A)) = E(-\log_2(P(X \in A)))
-$$
+## 2. Entropy against games played
 
-For a Bernoulli distribution with probability *p*, the entropy simplifies to:
+![Average number of guesses against entropy of the first word, for the 7,130 openers](assets/entropy_vs_steps.svg)
 
-$$
-H(A) = -p \log_2(p) - (1-p) \log_2(1-p)
-$$
+| Opener | Entropy (bits) | Average guesses | Lost out of 2,000 |
+|---|---|---|---|
+| SITAR (lowest average) | 5.95 | 3.703 | 13 |
+| TARIS | 6.14 | 3.718 | 19 |
+| TARIE | 6.29 | 3.732 | 23 |
+| RAIES (highest entropy) | 6.35 | 3.786 | 30 |
+| ADIEU | 5.20 | 3.921 | 34 |
+| KAYAK (highest average) | 2.66 | 4.459 | 71 |
 
-## 3. Formalizing Wordle for Analysis
+Here the solver believes any dictionary word can be the secret and plays only words that can still win. The gap between TARIE and SITAR is not resolved: +0.029 guesses, 95% interval -0.010 to +0.069. The gap for RAIES is: +0.083, from +0.040 to +0.123.
 
-### 3.1 Variables and Functions
+Adding the entropy of the best second guess ranks openers better. Among the 200 openers with the highest entropy, its correlation with the average number of guesses is -0.62, against -0.37 for the entropy of the first guess alone. Both are computed over the 2,000 secrets.
 
-- **X:** Random variable representing the secret word chosen by Player 1, drawn from the dictionary.
-- **P:** A guess made by Player 2, effectively a set of binary questions about *X*.
-- **E(P, X):** Function evaluating guess *P* against secret word *X*, returning an array of 5 digits (0, 1, or 2) as feedback. For example:
+## 3. Six ways to play
 
+![Number of guesses for six strategies, starting with TARIS](assets/strategies.svg)
 
-    $$
-    E(\text{ADIEU}, \text{IDEAL}) = \{1, 2, 1, 1, 0\}
-    $$
+Starting with TARIS:
 
-    ![ADIEU](/media/adieu.png)
-    
-    *Figure 1: Explanation of feedback array [1,2,1,1,0] for guess 'ADIEU' against target 'IDEAL'.  
-    Green (2): 'I' is in correct position  
-    Yellow (1): 'A', 'D', 'E' are correct letters in wrong positions  
-    Gray (0): 'U' is not in the target word*
+| Words believed possible | Words it may play | Moves ahead | Average guesses | Lost out of 2,000 |
+|---|---|---|---|---|
+| whole dictionary | those that can win | 1 | 3.718 | 19 |
+| whole dictionary | any | 1 | 3.712 | 0 |
+| whole dictionary | any | 2 | 3.661 | 0 |
+| the 2,000 secrets | those that can win | 1 | 3.468 | 11 |
+| the 2,000 secrets | any | 1 | 3.361 | 0 |
+| the 2,000 secrets | any | 2 | 3.407 | 0 |
 
-### 3.2 Entropy of a Word
+A word already ruled out cannot win, but it can separate words that differ by one letter, which otherwise have to be tried one by one.
 
-The entropy of a word *M* is the expected information gained from evaluating it:
+With the whole dictionary, the second move ahead saves 0.057 guesses on average over the 30 openers (0.022 to 0.098). When the solver knows the 2,000 secrets, it makes games 0.038 guesses longer. More information after two guesses is not the same as fewer guesses.
 
-$$
-H(M) = E(I(E^{-1}(\{E(M, X)\})))
-         = E\left(-\sum_{\{\epsilon_1,...,\epsilon_5\}} \log_2(P(X \in E^{-1}(\{\epsilon_1,...,\epsilon_5\})))\right)
-$$
+## 4. Compared with 2024
 
-![entropie](/media/entropie.png)
-    
-*Figure 2: Depth enhancement in the algorithm to consider more possibilities.*
+The code of the 2024 version was lost, and its word lists with it. This version was rewritten in 2026 from the [slides](docs/tipe-2024/slides.pdf) (in French) and from the [measurements](docs/tipe-2024/steps.csv) that remained. The averages are not comparable, because the word lists differ, but the main findings agree:
 
-## 4. Methodology: Greedy Algorithm & Improvements
+- RAIES has the highest entropy over the full dictionary in both versions.
+- Of the 20 openers measured in the remaining file, TARIS had the lowest average (4.05 guesses). It ranks 9th of 7,130 here.
+- With a short list of secrets, RIANT came first in 2024. It ranks 9th here.
 
-### 4.1 Initial Approach: Greedy Algorithm
+New in this version: the average is measured for every opener, the solver can play words that cannot win, and it looks two moves ahead during the game, not only to rank first words.
 
-The initial method uses a greedy algorithm to select the first guess, choosing words that maximize entropy based on expected information gain from feedback.
+## 5. Limits
 
-### 4.2 Dictionaries and Frequency Considerations
+- The secrets are the 2,000 most frequent words, not the list of a real Wordle site.
+- The strategies that may play any word are slower to run, so they were measured on 30 openers taken from the top of each ranking.
+- No strategy here is proven optimal. Entropy is a guide to short games, not their length.
+- The averages count games beyond six guesses. The page plays only possible words on the last guess; the measured strategies do not.
 
-Two dictionary are considered:
+## Run it
 
-- **Full Dictionary (8000 words):** All possible words.
-- **Wordle-Used Dictionary (1000 words):** Focuses on commonly used Wordle words for a more realistic assessment.
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
-### 4.3 Addressing Depth Issues
+```bash
+uv run pytest                                      # tests
+uv run python -m scripts.run_experiments openers   # every opener, about 5 minutes on 8 cores
+uv run python -m scripts.run_experiments games     # the six strategies, about 5 minutes
+uv run python -m scripts.build_page_data           # data of index.html
+```
 
-The greedy algorithm may converge on difficult words due to short-sighted optimization. The project explores increasing the search "depth" to address this.
-
-![profondeur](/media/profondeur.png)
-    
-*Figure 3: Depth enhancement in the algorithm to consider more possibilities.*
-
-## 5. Results and Comparison
-
-Performance is compared between:
-
-- **Greedy Algorithm:** Based solely on entropy maximization.
-- **Depth-Enhanced Algorithm:** Considers a broader range of possibilities.
-
-| Greedy Algorithm |         | Depth-Enhanced Algorithm |         | Comparison      |                        |
-|:---------------:|:-------:|:-----------------------:|:-------:|:---------------:|:----------------------:|
-| Word            | Entropy | First Word              | Entropy | Word            | Avg. Steps to Solution |
-| TARIE           | 6.1778  | RAIES                   | 6.9690  | TARIE           | 4.1065                 |
-| RAIES           | 6.1256  | TAIRE                   | 6.9571  | RAIES           | 4.1698                 |
-| TAIRE           | 6.0902  | AIRES                   | 6.9428  | TAIRE           | 4.1216                 |
-| AIRES           | 6.0895  | TARES                   | 6.9233  | AIRES           | 4.1779                 |
-| TARES           | 6.0670  | TIRES                   | 6.8756  | TARES           | 4.1126                 |
-| TIARE           | 6.0345  | RATES                   | 6.8741  | TIARE           | 4.1281                 |
-| RAINE           | 6.0144  | CARIE                   | 6.8740  | RAINE           | 4.1397                 |
-| TIRES           | 6.0057  | TIREE                   | 6.8181  | TIRES           | 4.1266                 |
-| CARIE           | 6.0036  | RITES                   | 6.8170  | CARIE           | 4.1226                 |
-
-
-
-![comparaison ouvreur](/media/Figure_1.png)
-    
-*Figure 4: comparaison of first guesses between greedy and depth-enhanced algorithms.*
+| Path | Content |
+|---|---|
+| `wordlefr/` | feedback, entropy, solver |
+| `scripts/` | word list, measurements, page data |
+| `data/` | word list, with its sources and licences |
+| `docs/data/` | measured results |
+| `docs/tipe-2024/` | slides and results of the 2024 version |
+| `index.html`, `assets/` | the page and its figures |

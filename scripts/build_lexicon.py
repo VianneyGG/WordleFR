@@ -1,20 +1,19 @@
-"""Build data/words.csv: every French 5-letter word with its frequency.
+"""Build data/words.xz: every French 5-letter word with its frequency.
 
 Word forms come from the Hunspell French dictionary (Grammalecte, MPL 2.0), whose
 suffix rules are expanded here. Frequencies come from the `wordfreq` package.
 Accents are dropped, as in the French Wordle: "épées" and "epees" are one word.
 
-    python scripts/build_lexicon.py /usr/share/hunspell/fr_FR
+    python -m scripts.build_lexicon /usr/share/hunspell/fr_FR
 """
 
-import csv
 import re
 import sys
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
-OUT = Path(__file__).parent.parent / "data" / "words.csv"
+OUT = Path(__file__).parent.parent / "data" / "words.xz"
 
 
 def flags(text):
@@ -55,6 +54,8 @@ def fold(word):
 def main(dictionary):
     from wordfreq import word_frequency
 
+    from wordlefr import table
+
     rules = read_suffixes(Path(dictionary + ".aff"))
     spellings = defaultdict(set)
     for line in Path(dictionary + ".dic").read_text(encoding="utf-8").splitlines()[1:]:
@@ -69,10 +70,7 @@ def main(dictionary):
 
     rows = [(w, sum(word_frequency(s, "fr") for s in forms)) for w, forms in spellings.items()]
     rows.sort(key=lambda r: (-r[1], r[0]))
-    with OUT.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["word", "frequency"])
-        writer.writerows((w, f"{p:.3g}") for w, p in rows)
+    table.write(OUT, {"word": [w for w, _ in rows], "frequency": ([f"{p:.3g}" for _, p in rows], 10**10)})
     print(f"{len(rows)} words, {sum(p > 0 for _, p in rows)} with a frequency -> {OUT}")
 
 

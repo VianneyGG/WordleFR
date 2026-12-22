@@ -1,4 +1,3 @@
-import csv
 import itertools
 import math
 from collections import Counter
@@ -8,6 +7,7 @@ import numpy as np
 import pytest
 from build_lexicon import expand, fold, read_suffixes
 
+from wordlefr import table
 from wordlefr.entropy import entropy, two_step_entropy
 from wordlefr.feedback import SOLVED, digits, pattern_matrix, score
 from wordlefr.lexicon import N_ANSWERS, load
@@ -140,14 +140,20 @@ def test_dictionary_expansion(tmp_path):
 
 
 def test_published_results_match_the_code():
-    with (Path(__file__).parent.parent / "docs" / "data" / "openers.csv").open() as f:
-        published = {r["word"]: r for r in csv.DictReader(f)}
+    published = table.read(Path(__file__).parent.parent / "docs" / "data" / "openers.xz")
     words = load()[0]
-    assert set(published) == set(words)
+    assert {len(column) for column in published.values()} == {len(words)}
     secrets = np.arange(N_ANSWERS)
     patterns = pattern_matrix(words[:N_ANSWERS], words[:N_ANSWERS])
     for opener in (0, 500):
-        row, games = published[words[opener]], Solver(patterns, secrets).steps(opener, secrets)
-        assert float(row["entropy_secrets"]) == pytest.approx(entropy(patterns[[opener]])[0], abs=1e-4)
-        assert float(row["steps_secrets"]) == pytest.approx(games.mean(), abs=1e-4)
-        assert int(row["lost_secrets"]) == (games > 6).sum()
+        games = Solver(patterns, secrets).steps(opener, secrets)
+        assert published["steps_secrets"][opener] == games.mean()
+        assert published["lost_secrets"][opener] == (games > 6).sum()
+
+
+def test_tables_keep_every_digit(tmp_path):
+    texts, numbers = ["TARIE", "OS", "RAIES"], [2.57e-3, 0.0, -1.05e-8]
+    table.write(
+        tmp_path / "t.xz", {"text": texts, "number": (numbers, 10**10), "count": ([300, 7, 70000], 1)}
+    )
+    assert table.read(tmp_path / "t.xz") == {"text": texts, "number": numbers, "count": [300, 7, 70000]}

@@ -8,12 +8,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from wordlefr import table
 from wordlefr.entropy import entropy
 from wordlefr.feedback import pattern_matrix
 from wordlefr.lexicon import N_ANSWERS, load
 from wordlefr.solver import Solver
 
-SOLVER_JS = Path(__file__).parent.parent / "assets" / "solver.js"
+ROOT = Path(__file__).parent.parent
+SOLVER_JS = ROOT / "assets" / "solver.js"
 
 
 def run_node(script):
@@ -105,3 +107,20 @@ def test_a_possible_secret_wins_a_tie_over_two_moves():
     result = run_node(script)
     assert [b["word"] for b in result["best"][:4]] == left
     assert {p["word"] for p in result["possible"]} == set(left)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_page_reads_the_same_data_as_python():
+    script = (
+        (ROOT / "assets" / "data.js").read_text()
+        + f"""
+        const {{ unpack }} = require({json.dumps(str(ROOT / "assets" / "unpack.js"))});
+        Promise.all([PACKED.openers, PACKED.games].map(unpack)).then(t => console.log(JSON.stringify(t)));
+    """
+    )
+    openers, games = run_node(script)
+    words, data = load()[0], ROOT / "docs" / "data"
+    assert openers["word"] == words
+    assert openers["steps"] == table.read(data / "openers.xz")["steps_dictionary"]
+    np.testing.assert_allclose(openers["bits"][:20], entropy(pattern_matrix(words[:20], words)), atol=5.1e-3)
+    assert games == table.read(data / "games.xz")

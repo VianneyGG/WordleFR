@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which first word is best in French Wordle?</title>
+<meta name="description" content="An entropy-based solver for the French Wordle, with a game to play against it.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+<h1>Which first word is best in French Wordle?</h1>
+<p>@LEDE@</p>
+<p>Play a game to see it work. Each square on the right is one word of the dictionary, and it fades when a guess rules it out.</p>
+
+<section id="game" aria-label="Wordle game">
+  <div id="board"></div>
+  <div id="side">
+    <p id="left"><b id="count"></b> can still be the secret</p>
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <p id="say" role="status"></p>
+    <button class="act" id="show" type="button">Show the best guesses</button><button class="act" id="play" type="button">Play the best guess</button><button class="act" id="new" type="button">New game</button>
+    <ul id="hints"></ul>
+    <ol id="log"></ol>
+  </div>
+  <div id="keys"></div>
+</section>
+
+<h2>What a guess is worth</h2>
+<p>A guess splits the dictionary into groups, one for each pattern of colours. If the answer falls in a group holding one word in eight, the list was halved three times: the guess brought 3 bits. The entropy of a word is the average number of bits it brings. A good first word makes many small groups.</p>
+<label>Try a word: <input id="word" value="@BEST@" maxlength="5" autocomplete="off" spellcheck="false"></label>
+<figure>
+  <div id="split"></div>
+  <figcaption id="split-text" aria-live="polite"></figcaption>
+</figure>
+
+<h2>Higher entropy, shorter games</h2>
+<p>@SCATTER@</p>
+<figure>
+  <canvas id="scatter" role="img" aria-label="@SCATTERALT@"></canvas>
+  <figcaption>One dot per opening word, @NWORDS@ in all, each played against the @NSECRETS@ secret words. Point at a dot to read it. The full table is in <a href="docs/data/openers.csv">openers.csv</a>.</figcaption>
+</figure>
+
+<h2>The way you play matters more than the first word</h2>
+<p>@STRATEGIES@</p>
+<div class="legend"><span><i style="background:var(--s1)"></i>solved in six guesses or fewer</span><span><i style="background:var(--s2)"></i>lost, seven guesses or more</span></div>
+<figure>
+  <div id="strategies" class="multiples" data-opener="@BEST@"></div>
+  <figcaption>Number of guesses needed for each of the @NSECRETS@ secret words, always starting with @BEST@.</figcaption>
+</figure>
+
+<h2>Where this comes from</h2>
+<p>I started this project for my TIPE, the research project of the French preparatory classes, and presented it in 2024 (<a href="docs/tipe-2024/slides.pdf">slides, in French</a>). The code of that version was lost. This one was rewritten in 2026 from the slides, with new word lists and new measurements. Method, results and limits are in the <a href="https://github.com/VianneyGG/WordleFR">README</a>.</p>
+</main>
+<div id="tip"></div>
+<script src="assets/data.js"></script>
+<script src="assets/solver.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

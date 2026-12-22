@@ -103,3 +103,25 @@ def test_build_then_replay():
     total, first = best_guess(patterns, np.arange(200), 5, 10, HUGE)
     assert all(path[0] == first and path[-1] == a for a, path in enumerate(paths))
     assert sum(map(len, paths)) == total
+
+
+def test_search_is_exact_up_to_its_limit():
+    """Many small confusable lists: the search must find the optimum exactly when the limit allows it."""
+    rng, unsolvable = np.random.default_rng(3), 0
+    endings = ["AIRE", "OUGE", "ARES", "ILLE", "ANTE", "OIRE", "ENTE"]
+    for _ in range(120):
+        ends = rng.choice(endings, 2, replace=False)
+        close = [w for w in WORDS if w[1:] in ends]
+        chosen = [*rng.permutation(close)[:9], *rng.choice(WORDS, 3)]
+        chosen = list(dict.fromkeys(map(str, chosen)))
+        patterns, group = pattern_matrix(chosen, chosen), np.arange(min(9, len(chosen)))
+        for depth in (3, 5):
+            expected = lowest_total(patterns, group.tolist(), depth)
+            if expected == np.inf:
+                unsolvable += 1
+                assert best_guess(patterns, group, depth, len(chosen), HUGE)[0] == HUGE
+                continue
+            for limit in (expected - 1, expected, expected + 1):
+                total, _ = best_guess(patterns, group, depth, len(chosen), limit)
+                assert total == (expected if limit >= expected else HUGE)
+    assert 0 < unsolvable < 200

@@ -20,6 +20,7 @@ const hideTip = () => { tip.style.display = "none"; };
 let secret, guesses, typed, left, over;
 
 function newGame() {
+  clearTimeout(thinking);
   secret = WORDS[Math.floor(Math.random() * DATA.secrets)];
   guesses = []; typed = ""; left = WORDS; over = false;
   $("log").replaceChildren(); $("hints").replaceChildren();
@@ -37,6 +38,7 @@ function press(key) {
 }
 
 function submit(word) {
+  clearTimeout(thinking);
   if (word.length < 5) return say("The word needs five letters.");
   if (!KNOWN.has(word)) return say(`${word} is not in the word list.`);
   const code = score(word, secret), before = left.length;
@@ -50,18 +52,59 @@ function submit(word) {
   text.textContent = `expected ${bits(expected)}, got ${bits(Math.log2(before / left.length))}`;
   item.append(name, text);
   $("log").append(item);
-  over = code === SOLVED || guesses.length === 6;
+  over = code === SOLVED || guesses.length === TURNS;
   say(code === SOLVED ? `Solved in ${guesses.length}.` : over ? `Lost. The word was ${secret}.` : "");
   draw();
 }
 
-function suggestions() {
-  if (left !== WORDS) return bestGuesses(WORDS, left, 5);
-  return WORDS.map((word, i) => ({ word, bits: DATA.bits[i], canWin: true })).sort((a, b) => b.bits - a.bits).slice(0, 5);
+// Best first words, measured by playing the 2,000 secret words with the solver of this page.
+const OPENERS = DATA.games.filter(g => g.strategy === "dictionary_two_moves").sort((a, b) => a.mean - b.mean).slice(0, 5);
+const TURNS = 6;
+const guessesLeft = () => TURNS - guesses.length;
+
+// Looking two moves ahead takes up to a few seconds when many words are left: say so first.
+let thinking;
+function think(then) {
+  clearTimeout(thinking);
+  if (left.length < 200 || !guesses.length) return then();
+  say("Comparing guesses two moves ahead...");
+  thinking = setTimeout(() => { say(""); then(); }, 30);
+}
+
+function list(title, items) {
+  const heading = document.createElement("p"), ul = document.createElement("ul");
+  heading.textContent = title;
+  ul.append(...items.map(([word, detail]) => {
+    const li = document.createElement("li"), b = document.createElement("b");
+    b.textContent = word;
+    li.append(b, detail ? ` ${detail}` : "");
+    return li;
+  }));
+  return [heading, ul];
+}
+
+function showHints() {
+  if (!guesses.length) return $("hints").replaceChildren(...list("Best first words, with the average number of guesses they lead to:", OPENERS.map(g => [g.opener, g.mean.toFixed(2)])));
+  const { best, possible } = advice(WORDS, left, guessesLeft());
+  if (left.length === 1) return $("hints").replaceChildren(...list("Only one word is left:", [[left[0]]]));
+  if (guessesLeft() === 1) return $("hints").replaceChildren(...list(`Last guess: pick one of the ${plural(left.length)} left. The most common:`, best.map(s => [s.word])));
+  const row = s => [s.word, `${bits(s.now)} now, ${s.total.toFixed(1)} with the next guess`];
+  const hints = [
+    ...list("Best guesses, looking two moves ahead:", best.map(s => [s.word, row(s)[1] + (s.canWin ? "" : ", cannot win")])),
+    ...left.length <= 5 && best[0].canWin ? [] : list(left.length <= 5 ? "The words that can still be the secret:" : "Best among the words that can still win:", possible.map(row)),
+  ];
+  if (!best[0].canWin) {
+    const note = document.createElement("p");
+    note.textContent = best[0].groups === left.length
+      ? `${best[0].word} is not the secret, but its colours tell you which of the ${plural(left.length)} is: you win on the next guess.`
+      : `${best[0].word} is not the secret, but it rules out more words, over two guesses, than any word that can win.`;
+    hints.push(note);
+  }
+  $("hints").replaceChildren(...hints);
 }
 
 function draw() {
-  $("board").replaceChildren(...Array.from({ length: 6 }, (_, r) => {
+  $("board").replaceChildren(...Array.from({ length: TURNS }, (_, r) => {
     const row = document.createElement("div");
     row.className = "row";
     const played = guesses[r], letters = played ? played.word : r === guesses.length ? typed : "";
@@ -85,11 +128,12 @@ function draw() {
 
 // One dot per word of the dictionary, most frequent first; a dot fades when a guess rules it out.
 function drawDots() {
-  const canvas = $("dots"), width = canvas.clientWidth, cell = width < 420 ? 5 : 7;
-  const columns = Math.floor(width / cell), height = Math.ceil(WORDS.length / columns) * cell, ratio = devicePixelRatio || 1;
-  canvas.width = width * ratio; canvas.height = height * ratio; canvas.style.height = height + "px";
+  const canvas = $("dots"), edge = 2, width = canvas.clientWidth - 2 * edge, cell = width < 420 ? 5 : 7;
+  const columns = Math.floor(width / cell), height = Math.ceil(WORDS.length / columns) * cell + 2 * edge, ratio = devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * ratio; canvas.height = height * ratio; canvas.style.height = height + "px";
   const pen = canvas.getContext("2d");
   pen.scale(ratio, ratio);
+  pen.translate(edge, edge);
   const alive = new Set(left), big = left.length < 60 ? 2 : 0;
   for (const pass of [false, true]) {
     pen.fillStyle = css(pass ? "--green" : "--line");
@@ -116,18 +160,13 @@ for (const line of ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN"]) {
 }
 addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input")) return;
-  if (e.target.matches("button") && (e.key === "Enter" || e.key === " ")) return;
+  if (e.target.matches("button") && e.key === "Enter" && !typed) return; // no word to submit: press the button
   if (e.key === "Enter" || e.key === "Backspace") { e.preventDefault(); press(e.key); }
   else if (/^[a-z]$/i.test(e.key)) press(e.key.toUpperCase());
 });
 $("new").onclick = newGame;
-$("play").onclick = () => submit(suggestions()[0].word);
-$("show").onclick = () => $("hints").replaceChildren(...suggestions().map(s => {
-  const li = document.createElement("li"), b = document.createElement("b");
-  b.textContent = s.word;
-  li.append(b, ` ${bits(s.bits)}${s.canWin ? "" : ", cannot win"}`);
-  return li;
-}));
+$("play").onclick = () => think(() => submit(guesses.length ? advice(WORDS, left, guessesLeft()).best[0].word : OPENERS[0].opener));
+$("show").onclick = () => think(showHints);
 
 /* ---------- charts ---------- */
 const svgTag = (name, attributes, text) => {
@@ -199,20 +238,17 @@ function drawScatter() {
   canvas.onmouseleave = hideTip;
 }
 
-// Distribution of the number of guesses for the four strategies, same opener and same scale.
+// Distribution of the number of guesses for each strategy, same opener and same scale.
 function drawStrategies() {
-  const names = {
-    dictionary: ["Any dictionary word may be the secret", "Plays only words that can win"],
-    dictionary_any_word: ["Any dictionary word may be the secret", "May play a word that cannot win"],
-    secrets: [`Knows the ${count(DATA.secrets)} secret words`, "Plays only words that can win"],
-    secrets_any_word: [`Knows the ${count(DATA.secrets)} secret words`, "May play a word that cannot win"],
-  };
+  const belief = { dictionary: "Any dictionary word may be the secret", secrets: `Knows the ${count(DATA.secrets)} secret words` };
+  const play = { "": "Plays only words that can win", _any_word: "May play a word that cannot win", _two_moves: "The same, looking two moves ahead" };
+  const describe = strategy => [belief[strategy.split("_")[0]], play[strategy.replace(/^[a-z]+/, "")]];
   const games = DATA.games.filter(g => g.opener === $("strategies").dataset.opener);
   const top = Math.max(...games.flatMap(g => g.counts));
   $("strategies").replaceChildren(...games.map(g => {
     const box = document.createElement("div"), title = document.createElement("h3"), text = document.createElement("p");
-    title.textContent = names[g.strategy][0]; text.textContent = names[g.strategy][1];
-    const W = 460, base = 170, step = W / 10, chart = svg(W, 200, `${title.textContent}. ${text.textContent}. Average ${g.mean.toFixed(2)}, ${g.lost} lost.`);
+    [title.textContent, text.textContent] = describe(g.strategy);
+    const W = 340, base = 170, step = W / 10, chart = svg(W, 200, `${title.textContent}. ${text.textContent}. Average ${g.mean.toFixed(2)}, ${g.lost} lost.`);
     g.counts.slice(0, 10).forEach((n, i) => {
       const h = n / top * 135, lost = i >= 6;
       if (n) chart.append(svgTag("rect", { x: i * step + 2, y: base - Math.max(h, 1.5), width: step - 4, height: Math.max(h, 1.5), fill: css(lost ? "--s2" : "--s1") }));

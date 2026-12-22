@@ -10,7 +10,7 @@ import pytest
 
 from wordlefr.entropy import entropy
 from wordlefr.feedback import pattern_matrix
-from wordlefr.lexicon import load
+from wordlefr.lexicon import N_ANSWERS, load
 from wordlefr.solver import Solver
 
 SOLVER_JS = Path(__file__).parent.parent / "assets" / "solver.js"
@@ -40,11 +40,68 @@ def test_javascript_solver_agrees_with_python():
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_page_suggests_the_word_the_solver_plays():
     words = load()[0][:400]
-    solver = Solver(pattern_matrix(words, words), np.arange(400), any_word=True)
+    solver = Solver(pattern_matrix(words, words), np.arange(400), any_word=True, two_moves=True)
     lists = [list(range(start, start + size)) for size in (1, 2, 3, 6, 25, 60) for start in (0, 90, 200)]
     script = f"""
         const s = require({json.dumps(str(SOLVER_JS))}), words = {json.dumps(words)};
         console.log(JSON.stringify({json.dumps(lists)}.map(
-            left => s.bestGuesses(words, left.map(i => words[i]), 5)[0].word)));
+            left => s.advice(words, left.map(i => words[i]), 5).best[0].word)));
     """
     assert run_node(script) == [words[solver.next_guess(np.array(left))] for left in lists]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_whole_games_with_the_advice_of_the_page():
+    words = load()[0]
+    script = f"""
+        const s = require({json.dumps(str(SOLVER_JS))}), words = {json.dumps(words)};
+        const known = new Map(), problems = [];
+        for (let i = 0; i < {N_ANSWERS}; i += 20) {{
+            const secret = words[i];
+            let guess = "TARIE", left = words, turn = 1, path = "";
+            while (guess !== secret && turn <= 6) {{
+                const code = s.score(guess, secret);
+                path += guess + code;
+                left = left.filter(w => s.score(guess, w) === code);
+                if (!left.includes(secret)) problems.push(secret + " was ruled out");
+                if (!known.has(path)) known.set(path, s.advice(words, left, 6 - turn));
+                const {{ best, possible }} = known.get(path);
+                if (possible.length !== Math.min(5, left.length)) problems.push(secret + ": words missing");
+                if (possible.some(p => !left.includes(p.word))) problems.push(secret + ": impossible word");
+                if (best.some(b => b.canWin !== left.includes(b.word))) problems.push(secret + ": label");
+                guess = best[0].word;
+                turn++;
+            }}
+            if (turn > 6) problems.push(secret + " was not found");
+        }}
+        console.log(JSON.stringify(problems));
+    """
+    assert run_node(script) == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_last_guess_is_always_a_word_that_can_win():
+    # Six words that differ by one letter: a word outside the list separates them better.
+    words, left = load()[0], ["ROUGE", "BOUGE", "GOUGE", "VOUGE", "DOUGE", "FOUGE"]
+    script = f"""
+        const s = require({json.dumps(str(SOLVER_JS))}), words = {json.dumps(words)};
+        console.log(JSON.stringify([4, 1].map(n => s.advice(words, {json.dumps(left)}, n))));
+    """
+    early, last = run_node(script)
+    assert not early["best"][0]["canWin"]
+    assert {p["word"] for p in early["possible"]} <= set(left)
+    assert [b["word"] for b in last["best"]] == left[:5]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_possible_secret_wins_a_tie_over_two_moves():
+    # After RAIES and MORDU. GENRE separates the four words at once, but playing one of them
+    # needs two guesses on average too, and may win now.
+    left = ["URNES", "CRUES", "GRUES", "UREES"]
+    script = f"""
+        const s = require({json.dumps(str(SOLVER_JS))}), words = {json.dumps(load()[0])};
+        console.log(JSON.stringify(s.advice(words, {json.dumps(left)}, 4)));
+    """
+    result = run_node(script)
+    assert [b["word"] for b in result["best"][:4]] == left
+    assert {p["word"] for p in result["possible"]} == set(left)

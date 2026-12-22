@@ -21,12 +21,25 @@ def entropy(patterns: np.ndarray) -> np.ndarray:
     return -np.sum(p * np.log2(p, out=np.zeros_like(p), where=p > 0), axis=1).round(9)
 
 
-def two_step_entropy(patterns: np.ndarray, opener: int) -> float:
-    """Entropy of `opener` plus the expected entropy of the best second guess."""
-    row = patterns[opener]
-    total = entropy(patterns[opener : opener + 1])[0]
-    for code in np.unique(row):
-        inside = row == code
-        if inside.sum() > 1:
-            total += inside.mean() * entropy(patterns[:, inside]).max()
-    return float(total)
+def best_entropy(patterns: np.ndarray, left: np.ndarray) -> float:
+    """Highest entropy any word can reach when the answer is one of `left`."""
+    n = len(left)
+    if n == 1:
+        return 0.0
+    inside = np.sort(patterns[np.ix_(left, left)], axis=1)
+    if (inside[:, 1:] != inside[:, :-1]).all(axis=1).any():
+        return round(float(np.log2(n)), 9)  # one word separates all the others: the maximum
+    rows = patterns[:, left]
+    if n > 24:
+        return float(entropy(rows).max())
+    # Same value as `entropy`, faster for a short list: each answer shares its feedback with `same`.
+    same = (rows[:, :, None] == rows[:, None, :]).sum(axis=2)
+    return round(float(np.log2(n) - np.log2(same).mean(axis=1).min()), 9)
+
+
+def two_step_entropy(patterns: np.ndarray, guess: int, left: np.ndarray) -> float:
+    """Entropy of `guess` plus the average entropy of the best guess that follows it."""
+    row = patterns[guess, left]
+    groups = [left[row == code] for code in np.unique(row)]
+    after = sum(len(group) * best_entropy(patterns, group) for group in groups) / len(left)
+    return round(float(entropy(row[None])[0] + after), 9)

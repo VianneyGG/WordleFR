@@ -10,7 +10,7 @@
 <body>
 <main>
 <h1>Which first word is best in French Wordle?</h1>
-<p>TARIE, or one of about a hundred words nearly as good. I tried all 7,130 five-letter words of a French dictionary as openers, against the 2,000 most common ones as secrets. The first word is worth a few tenths of a guess. Being willing to play a word that cannot win is worth more: with TARIE, it takes the number of lost games from 23 to 0.</p>
+<p>TARIS, or one of about a hundred words nearly as good, such as TARIE. I tried all 7,130 five-letter words of a French dictionary as openers, against the 2,000 most common ones as secrets. The first word is worth a few tenths of a guess. Being willing to play a word that cannot win is worth more: with TARIS, it takes the number of lost games from 19 to 0.</p>
 <p>Play a game to see it work. Each small square is one word of the dictionary, and it fades when a guess rules it out.</p>
 
 <section id="game" aria-label="Wordle game">
@@ -19,8 +19,8 @@
     <p id="left"><b id="count"></b> can still be the secret</p>
     <canvas id="dots" aria-hidden="true"></canvas>
     <p id="say" role="status"></p>
-    <button class="act" id="show" type="button">Show the best guesses</button><button class="act" id="play" type="button">Play the best guess</button><button class="act" id="new" type="button">New game</button>
-    <ul id="hints"></ul>
+    <button class="act" id="show" type="button">Help me</button><button class="act" id="play" type="button">Play the best guess</button><button class="act" id="new" type="button">New game</button>
+    <div id="hints" aria-live="polite"></div>
     <ol id="log"></ol>
   </div>
   <div id="keys"></div>
@@ -28,7 +28,7 @@
 
 <h2>What a guess is worth</h2>
 <p>A guess splits the dictionary into groups, one for each pattern of colours. If the answer falls in a group holding one word in eight, the list was halved three times: the guess brought 3 bits. The entropy of a word is the average number of bits it brings. A good first word makes many small groups.</p>
-<label>Try a word: <input id="word" value="TARIE" maxlength="5" autocomplete="off" spellcheck="false"></label>
+<label>Try a word: <input id="word" value="TARIS" maxlength="5" autocomplete="off" spellcheck="false"></label>
 <figure>
   <div id="split"></div>
   <figcaption id="split-text" aria-live="polite"></figcaption>
@@ -43,10 +43,11 @@
 
 <h2>Playing a word that cannot win saves the game</h2>
 <p>Some words come in families, such as those that differ only by their first letter. A solver that plays only words that can still win tries them one by one and can run out of guesses. Playing another word, known to be wrong, can test several of those letters at once. The second choice is what the solver believes: knowing which words are common enough to be secrets saves about a quarter to a third of a guess.</p>
+<p>The game above looks two moves ahead: it adds the entropy of a word to the average entropy of the best word that could follow. Over the 30 first words tested, this saves 0.06 guesses on average. When the solver already knows the 2,000 secrets, it does not help: games get 0.04 guesses longer.</p>
 <div class="legend"><span><i style="background:var(--s1)"></i>solved in six guesses or fewer</span><span><i style="background:var(--s2)"></i>lost, seven guesses or more</span></div>
 <figure>
-  <div id="strategies" class="multiples" data-opener="TARIE"></div>
-  <figcaption>Number of guesses needed for each of the 2,000 secret words, always starting with TARIE.</figcaption>
+  <div id="strategies" class="multiples" data-opener="TARIS"></div>
+  <figcaption>Number of guesses needed for each of the 2,000 secret words, always starting with TARIS.</figcaption>
 </figure>
 
 <h2>Where this comes from</h2>

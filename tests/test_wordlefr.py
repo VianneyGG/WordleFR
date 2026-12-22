@@ -47,7 +47,7 @@ def test_two_step_entropy():
     patterns = np.array([[0, 0, 0, 5], [1, 1, 2, 2], [1, 1, 1, 1]], dtype=np.uint8)
     first, second = entropy(np.array([[0, 0, 0, 5], [0, 0, 1, 1]], dtype=np.uint8))[0], math.log2(3) - 2 / 3
     assert first == pytest.approx(2 - 0.75 * math.log2(3))
-    assert two_step_entropy(patterns, 0) == pytest.approx(first + 0.75 * second)
+    assert two_step_entropy(patterns, 0, np.arange(4)) == pytest.approx(first + 0.75 * second)
 
 
 def naive_best(words, left, any_word):
@@ -69,6 +69,22 @@ def test_next_guess_is_the_best_word(any_word):
             left = np.arange(start, start + size)
             expected = naive_best(words, [words[i] for i in left], any_word)
             assert words[solver.next_guess(left)] == expected
+
+
+def test_two_moves_ahead_is_the_best_pair():
+    words = load()[0][:300]
+    patterns = pattern_matrix(words, words)
+    solver = Solver(patterns, np.arange(300), any_word=True, two_moves=True)
+    for start in range(0, 280, 40):
+        left = np.arange(start, start + 12)
+        chosen = two_step_entropy(patterns, solver.next_guess(left), left)
+        greedy = Solver(patterns, np.arange(300), any_word=True).next_guess(left)
+        assert chosen >= two_step_entropy(patterns, greedy, left)
+        # Plain computation of the two-move score, one group at a time.
+        groups = [[a for a in left if patterns[greedy, a] == c] for c in set(patterns[greedy, left])]
+        after = sum(len(g) * entropy(patterns[:, g]).max() for g in groups) / len(left)
+        expected = entropy(patterns[[greedy]][:, left])[0] + after
+        assert two_step_entropy(patterns, greedy, left) == pytest.approx(expected)
 
 
 def test_equal_splits_keep_the_most_frequent_word():

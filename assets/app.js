@@ -238,6 +238,19 @@ function drawScatter() {
   canvas.onmouseleave = hideTip;
 }
 
+// One bar per number of guesses, from 1 to 10.
+function drawLengths(counts, top, label) {
+  const W = 340, base = 170, step = W / 10, chart = svg(W, 200, label);
+  counts.slice(0, 10).forEach((n, i) => {
+    const h = n / top * 135, lost = i >= 6;
+    if (n) chart.append(svgTag("rect", { x: i * step + 2, y: base - Math.max(h, 1.5), width: step - 4, height: Math.max(h, 1.5), fill: css(lost ? "--s2" : "--s1") }));
+    if (n) chart.append(svgTag("text", { x: (i + .5) * step, y: base - Math.max(h, 1.5) - 6, "text-anchor": "middle", class: lost ? "strong" : "" }, n));
+    chart.append(svgTag("text", { x: (i + .5) * step, y: base + 18, "text-anchor": "middle" }, i + 1));
+  });
+  chart.append(svgTag("line", { x1: 0, x2: W, y1: base, y2: base, class: "axis" }));
+  return chart;
+}
+
 // Distribution of the number of guesses for each strategy, same opener and same scale.
 function drawStrategies() {
   const belief = { dictionary: "Any dictionary word may be the secret", secrets: `Knows the ${count(SECRETS)} secret words` };
@@ -248,14 +261,7 @@ function drawStrategies() {
   $("strategies").replaceChildren(...games.map(g => {
     const box = document.createElement("div"), title = document.createElement("h3"), text = document.createElement("p");
     [title.textContent, text.textContent] = describe(g.strategy);
-    const W = 340, base = 170, step = W / 10, chart = svg(W, 200, `${title.textContent}. ${text.textContent}. Average ${g.mean.toFixed(2)}, ${g.lost} lost.`);
-    g.counts.slice(0, 10).forEach((n, i) => {
-      const h = n / top * 135, lost = i >= 6;
-      if (n) chart.append(svgTag("rect", { x: i * step + 2, y: base - Math.max(h, 1.5), width: step - 4, height: Math.max(h, 1.5), fill: css(lost ? "--s2" : "--s1") }));
-      if (n) chart.append(svgTag("text", { x: (i + .5) * step, y: base - Math.max(h, 1.5) - 6, "text-anchor": "middle", class: lost ? "strong" : "" }, n));
-      chart.append(svgTag("text", { x: (i + .5) * step, y: base + 18, "text-anchor": "middle" }, i + 1));
-    });
-    chart.append(svgTag("line", { x1: 0, x2: W, y1: base, y2: base, class: "axis" }));
+    const chart = drawLengths(g.counts, top, `${title.textContent}. ${text.textContent}. Average ${g.mean.toFixed(2)}, ${g.lost} lost.`);
     const sum = document.createElement("p");
     const b = document.createElement("b"); b.textContent = `${g.mean.toFixed(2)} guesses`;
     sum.append(b, ` on average, ${count(g.lost)} games lost`);
@@ -264,8 +270,40 @@ function drawStrategies() {
   }));
 }
 
+// The two planned strategies: the game against the chosen secret, and the length of all their games.
+const PLANS = [["The 2,000 common words", WORDS.slice(0, SECRETS)], ["The whole dictionary", WORDS]].map(([title, secrets], i) => {
+  const games = replayTree(DATA.trees[i], secrets), counts = Array(10).fill(0);
+  for (const path of games.values()) counts[path.length - 1]++;
+  return { title, games, counts, mean: counts.reduce((s, n, k) => s + n * (k + 1), 0) / secrets.length, longest: counts.findLastIndex(n => n) + 1 };
+});
+function drawPlans() {
+  const word = $("secret").value.toUpperCase();
+  $("plans").replaceChildren(...PLANS.map(({ title, games, counts, mean, longest }) => {
+    const box = document.createElement("div"), heading = document.createElement("h3"), text = document.createElement("p"), rows = document.createElement("div");
+    const path = games.get(word), sum = `At most ${longest} guesses, ${mean.toFixed(2)} on average`;
+    heading.textContent = title;
+    text.textContent = path ? `${word} is found in ${path.length}.` : word.length < 5 ? "Type a word of five letters." : KNOWN.has(word) ? `${word} is not one of these words: nothing is promised for it.` : `${word} is not in the word list.`;
+    rows.className = "path";
+    rows.append(...(path ?? []).map(guess => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.append(...digits(score(guess, word)).map((c, i) => {
+        const tile = document.createElement("div");
+        tile.className = `tile c${c}`; tile.textContent = guess[i];
+        return tile;
+      }));
+      return row;
+    }));
+    const total = document.createElement("p");
+    total.textContent = `${sum}.`;
+    box.append(heading, text, rows, drawLengths(counts, Math.max(...counts), `${title}. ${sum}.`), total);
+    return box;
+  }));
+}
+
 $("word").oninput = drawSplit;
-const drawCharts = () => { drawDots(); drawSplit(); drawScatter(); drawStrategies(); };
+$("secret").oninput = drawPlans;
+const drawCharts = () => { drawDots(); drawSplit(); drawScatter(); drawStrategies(); drawPlans(); };
 newGame(); drawCharts();
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 120); });

@@ -28,6 +28,9 @@ openers = {"word": words, "bits": (entropy(pattern_matrix(words, words)), 10**2)
 games = table.read(ROOT / "docs" / "data" / "games.xz")
 games = {k: v if isinstance(v[0], str) else (v, 1) for k, v in games.items()}
 out = ROOT / "assets" / "data.js"
-packed = f'{{\nopeners: "{deflate(openers)}",\ngames: "{deflate(games)}"}}'
-out.write_text(f"const SECRETS = {N_ANSWERS}, PACKED = {packed};\n")
+tables = {"openers": openers, "games": games}
+for name in ("tree_common", "tree_dictionary"):
+    tables[name] = table.read(ROOT / "docs" / "data" / f"{name}.xz")
+packed = ",\n".join(f'{name}: "{deflate(columns)}"' for name, columns in tables.items())
+out.write_text(f"const SECRETS = {N_ANSWERS}, PACKED = {{\n{packed}}};\n")
 print(f"{out}: {out.stat().st_size} bytes")

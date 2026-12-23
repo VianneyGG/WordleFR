@@ -13,6 +13,7 @@ from wordlefr.entropy import entropy
 from wordlefr.feedback import pattern_matrix
 from wordlefr.lexicon import N_ANSWERS, load
 from wordlefr.solver import Solver
+from wordlefr.tree import replay
 
 ROOT = Path(__file__).parent.parent
 SOLVER_JS = ROOT / "assets" / "solver.js"
@@ -115,12 +116,31 @@ def test_page_reads_the_same_data_as_python():
         (ROOT / "assets" / "data.js").read_text()
         + f"""
         const {{ unpack }} = require({json.dumps(str(ROOT / "assets" / "unpack.js"))});
-        Promise.all([PACKED.openers, PACKED.games].map(unpack)).then(t => console.log(JSON.stringify(t)));
+        Promise.all(Object.values(PACKED).map(unpack)).then(t => console.log(JSON.stringify(t)));
     """
     )
-    openers, games = run_node(script)
+    openers, games, common, dictionary = run_node(script)
     words, data = load()[0], ROOT / "docs" / "data"
     assert openers["word"] == words
     assert openers["steps"] == table.read(data / "openers.xz")["steps_dictionary"]
     np.testing.assert_allclose(openers["bits"][:20], entropy(pattern_matrix(words[:20], words)), atol=5.1e-3)
     assert games == table.read(data / "games.xz")
+    assert common == table.read(data / "tree_common.xz")
+    assert dictionary == table.read(data / "tree_dictionary.xz")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("name, n, longest", [("tree_common", N_ANSWERS, 5), ("tree_dictionary", 7130, 6)])
+def test_page_plays_the_planned_strategies_like_python(name, n, longest):
+    words = load()[0]
+    tree = table.read(ROOT / "docs" / "data" / f"{name}.xz")["guess"]
+    script = f"""
+        const s = require({json.dumps(str(SOLVER_JS))}), words = {json.dumps(words[:n])};
+        const games = s.replayTree({json.dumps(tree)}, words);
+        console.log(JSON.stringify(words.map(w => games.get(w))));
+    """
+    index = {w: i for i, w in enumerate(words)}
+    paths = replay(pattern_matrix(words, words[:n]), [index[w] for w in tree], np.arange(n))
+    games = run_node(script)
+    assert games == [[words[g] for g in path] for path in paths]
+    assert max(map(len, games)) == longest

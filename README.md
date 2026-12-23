@@ -11,6 +11,7 @@ Solo project, started for my TIPE (the research project of the French preparator
 - **TARIS is a very good opener, but not the only one.** It has the lowest average of the 30 openers tried with the full strategy: 3.66 guesses. TARIE needs 3.68. In the simpler setting of section 2, 145 openers are within 0.05 guesses of the lowest average.
 - **The highest entropy does not give the shortest games.** RAIES has the highest entropy (6.35 bits), yet 508 openers beat it. Over all openers, entropy and average number of guesses have a correlation of -0.79; the link is much weaker among the best ones.
 - **Playing a word that cannot win avoids every loss.** Starting with TARIS, a solver that plays only words that can still win loses 19 games out of 2,000. Allowed to play any word, it loses none.
+- **Five guesses are enough for the 2,000 common words.** A strategy planned in advance, starting with TARIE, finds each of them in at most 5 guesses, 3.35 on average. No strategy has a lower average or a shorter longest game. For the whole dictionary, the best one found needs at most 6.
 - **Looking two moves ahead helps a little.** It saves 0.06 guesses on average over the 30 openers, and saves some for each of them.
 
 ## 1. Entropy of a guess

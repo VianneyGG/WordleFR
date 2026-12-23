@@ -53,16 +53,19 @@ figcaption{color:var(--soft);font-size:15px;margin-top:8px;max-width:46em}
 svg text{fill:var(--soft);font:13px var(--sans)}
 svg text.strong{fill:var(--ink);font-weight:600}
 .axis{stroke:var(--line);stroke-width:1}
-#word{width:7.5em;border:2px solid var(--soft);border-radius:4px;background:none;padding:6px 10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#word,#secret{width:7.5em;border:2px solid var(--soft);border-radius:4px;background:none;padding:6px 10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);padding:6px 10px;border-radius:4px;font-size:14px;line-height:1.4;display:none;z-index:2;white-space:pre-line}
 .legend{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:7px}
 .multiples{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 32px}
 .multiples h3{font-size:16px;margin:0 0 2px} .multiples p{margin:0 0 6px;font-size:15px;color:var(--soft)}
+.multiples.two{max-width:760px;grid-template-columns:repeat(2,1fr)}
+.path{display:grid;gap:4px;align-content:start;min-height:200px;margin:8px 0 16px}
+.path .row{grid-template-columns:repeat(5,30px);gap:4px} .path .tile{font-size:16px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin:12px 0;width:100%}
 th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}
 @media (max-width:760px){
   #game{grid-template-columns:1fr} #keys,#side{grid-column:1;grid-row:auto} #side{order:1}
-  #board{max-width:280px} .multiples{grid-template-columns:1fr}
+  #board{max-width:280px} .multiples,.multiples.two{grid-template-columns:1fr}
 }

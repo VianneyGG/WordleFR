@@ -98,4 +98,19 @@ function advice(words, left, guessesLeft) {
   return { best: ranked.slice(0, 5), possible: ranked.filter(s => s.canWin).slice(0, 5) };
 }
 
-if (typeof module !== "undefined") module.exports = { score, digits, buckets, entropy, advice, SOLVED };
+// Games of a planned strategy against every secret, as in wordlefr/tree.py: the list of guesses for each word.
+function replayTree(tree, secrets) {
+  const games = new Map();
+  let next = 0;
+  const follow = (group, path) => {
+    if (group.length <= 2) return group.forEach((w, k) => games.set(w, [...path, ...group.slice(0, k + 1)]));
+    const guess = tree[next++], after = new Map();
+    for (const w of group) { const code = score(guess, w); if (!after.has(code)) after.set(code, []); after.get(code).push(w); }
+    if (after.delete(SOLVED)) games.set(guess, [...path, guess]);
+    for (const code of [...after.keys()].sort((a, b) => a - b)) follow(after.get(code), [...path, guess]);
+  };
+  follow(secrets, []);
+  return games;
+}
+
+if (typeof module !== "undefined") module.exports = { score, digits, buckets, entropy, advice, replayTree, SOLVED };

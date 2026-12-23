@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = ["numpy>=2"]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "jupyter", "matplotlib"]
+dev = ["pytest", "ruff", "jupyter", "matplotlib", "numba"]
 data = ["wordfreq"]
 
 [build-system]

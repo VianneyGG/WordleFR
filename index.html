@@ -10,7 +10,7 @@
 <body>
 <main>
 <h1>Which first word is best in French Wordle?</h1>
-<p>TARIS, or one of about a hundred words nearly as good, such as TARIE. I tried all 7,130 five-letter words of a French dictionary as openers, against the 2,000 most common ones as secrets. The first word is worth a few tenths of a guess. Being willing to play a word that cannot win is worth more: with TARIS, it takes the number of lost games from 19 to 0.</p>
+<p>TARIS, or one of about a hundred words nearly as good, such as TARIE. I tried all 7,130 five-letter words of a French dictionary as openers, against the 2,000 most common ones as secrets. The first word is worth a few tenths of a guess. Being willing to play a word that cannot win is worth more: with TARIS, it takes the number of lost games from 19 to 0. And when the whole game is planned in advance, five guesses are enough for every one of these 2,000 words.</p>
 <p>Play a game to see it work. Each small square is one word of the dictionary, and it fades when a guess rules it out.</p>
 
 <section id="game" aria-label="Wordle game">
@@ -50,6 +50,14 @@
   <figcaption>Number of guesses needed for each of the 2,000 secret words, always starting with TARIS.</figcaption>
 </figure>
 
+<h2>Every word in five guesses</h2>
+<p>The solver above chooses one guess at a time. The whole game can also be planned: the next word is fixed in advance for every possible feedback. Starting with TARIE, such a plan finds each of the 2,000 common words in five guesses at most, 3.35 on average. No strategy has a lower average, and none can promise four guesses: I checked both by computer. For the whole dictionary, the best plan I found starts with TARIS and needs six guesses at most. Whether five can be enough is still open.</p>
+<label>Choose a secret word: <input id="secret" value="ROUGE" maxlength="5" autocomplete="off" spellcheck="false"></label>
+<figure>
+  <div id="plans" class="multiples two" aria-live="polite"></div>
+  <figcaption>The game each plan plays against this word, and the number of guesses it needs for every word of its list.</figcaption>
+</figure>
+
 <h2>Where this comes from</h2>
 <p>I started this project for my TIPE, the research project of the French preparatory classes, and presented it in 2024 (<a href="docs/tipe-2024/slides.pdf">slides, in French</a>). The code of that version was lost. This one was rewritten in 2026 from the slides, with new word lists and new measurements. Method, results and limits are in the <a href="https://github.com/VianneyGG/WordleFR">README</a>.</p>
 </main>
@@ -59,8 +67,8 @@
 <script src="assets/solver.js"></script>
 <script>
 let DATA;
-Promise.all([unpack(PACKED.openers), unpack(PACKED.games)]).then(([openers, games]) => {
-  DATA = { ...openers, games: games.strategy.map((strategy, i) => {
+Promise.all([PACKED.openers, PACKED.games, PACKED.tree_common, PACKED.tree_dictionary].map(unpack)).then(([openers, games, common, dictionary]) => {
+  DATA = { ...openers, trees: [common.guess, dictionary.guess], games: games.strategy.map((strategy, i) => {
     const counts = Array.from({ length: 12 }, (_, n) => games[n + 1][i]), sum = f => counts.reduce((s, c, n) => s + f(c, n + 1), 0);
     return { strategy, opener: games.opener[i], counts, mean: sum((c, n) => c * n) / SECRETS, lost: sum((c, n) => n > 6 ? c : 0) };
   }) };

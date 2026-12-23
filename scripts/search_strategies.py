@@ -1,8 +1,8 @@
 """Strategies that solve every secret in a guaranteed number of guesses, and proofs of their limits.
 
     python -m scripts.search_strategies trees      # best strategies found, into docs/data: 2 minutes
-    python -m scripts.search_strategies average    # proof of the lowest average, 2,000 secrets: 10 minutes
-    python -m scripts.search_strategies worst      # proof that 4 guesses are not enough: 1 hour
+    python -m scripts.search_strategies average    # proof of the lowest average, 2,000 secrets: 5 minutes
+    python -m scripts.search_strategies worst      # proof that 4 guesses are not enough: 45 minutes
     python -m scripts.search_strategies fixed      # words played in advance, whatever the colours: 2 minutes
 
 The times are for a computer with 22 threads.
